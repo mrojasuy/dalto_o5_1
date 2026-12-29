@@ -1,0 +1,168 @@
+/*
+ * Modo Daltónico - estilos.
+ *
+ * Estrategia: no se cambian colores de elementos. Se aplica un filtro de
+ * corrección (daltonización, matrices SVG feColorMatrix inyectadas por JS)
+ * a los hijos directos de <body>, excepto el propio widget. Las matrices
+ * conservan blancos, negros y grises (filas suman 1), por lo que el texto
+ * sobre fondos neutros mantiene su contraste y jerarquía.
+ *
+ * El filtro se aplica a cada hijo de <body> y no a <html>/<body> para no
+ * romper elementos position: fixed (barras de navegación, modales).
+ *
+ * Sin el sentinela --md-loaded el JS asume que el CSS no cargó y no hace
+ * nada (fallback seguro, CNF3).
+ */
+
+:root {
+	--md-loaded: 1;
+	--md-z-index: 1030;
+	--md-offset: 16px;
+	--md-gap: 6px;
+	--md-radius: 6px;
+	--md-font-size: 13px;
+	--md-bg: #1f1f1f;
+	--md-fg: #ffffff;
+	--md-border: #ffffff;
+	--md-accent: #ffd400;
+	--md-accent-fg: #000000;
+	--md-focus: #ffd400;
+	--md-reserve: 64px;
+}
+
+/* ---- Filtros (activos solo con la clase en <html>) ---- */
+
+html.md-active.md-protanopia body > *:not(.md-widget):not(script):not(.md-svg-defs) {
+	filter: url('#md-filter-protanopia');
+}
+
+html.md-active.md-deuteranopia body > *:not(.md-widget):not(script):not(.md-svg-defs) {
+	filter: url('#md-filter-deuteranopia');
+}
+
+html.md-active.md-tritanopia body > *:not(.md-widget):not(script):not(.md-svg-defs) {
+	filter: url('#md-filter-tritanopia');
+}
+
+/* Fallback sin SVG: refuerzo de contraste/saturación. */
+html.md-active.md-no-svg body > *:not(.md-widget):not(script) {
+	filter: contrast(1.15) saturate(1.3);
+}
+
+/* Reserva espacio al final para que el widget nunca tape contenido. */
+html.md-ready body {
+	padding-bottom: var(--md-reserve);
+}
+
+.md-svg-defs {
+	position: absolute;
+	width: 0;
+	height: 0;
+	overflow: hidden;
+}
+
+/* ---- Widget flotante ---- */
+
+.md-widget {
+	position: fixed;
+	right: var(--md-offset);
+	bottom: var(--md-offset);
+	z-index: var(--md-z-index);
+	display: flex;
+	align-items: center;
+	gap: var(--md-gap);
+	padding: var(--md-gap);
+	border: 2px solid var(--md-border);
+	border-radius: var(--md-radius);
+	background: var(--md-bg);
+	color: var(--md-fg);
+	font-size: var(--md-font-size);
+	line-height: 1.3;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.md-toggle,
+.md-select {
+	min-height: 32px;
+	margin: 0;
+	padding: 4px 10px;
+	border: 2px solid var(--md-border);
+	border-radius: var(--md-radius);
+	background: var(--md-bg);
+	color: var(--md-fg);
+	font: inherit;
+	cursor: pointer;
+}
+
+.md-toggle[aria-pressed='true'] {
+	border-color: var(--md-accent);
+	background: var(--md-accent);
+	color: var(--md-accent-fg);
+	font-weight: bold;
+}
+
+.md-toggle:focus,
+.md-select:focus {
+	outline: 3px solid var(--md-focus);
+	outline-offset: 2px;
+}
+
+.md-select option {
+	background: var(--md-bg);
+	color: var(--md-fg);
+}
+
+.md-select:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+/* Indicador de modo activo (RF4): forma + texto, no solo color. */
+.md-badge {
+	display: none;
+	padding: 2px 8px;
+	border: 2px solid var(--md-accent);
+	border-radius: var(--md-radius);
+	color: var(--md-accent);
+	font-weight: bold;
+	white-space: nowrap;
+}
+
+.md-badge::before {
+	content: '\25C9\00a0';
+}
+
+html.md-active .md-badge {
+	display: inline-block;
+}
+
+.md-sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	border: 0;
+	white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+	.md-widget {
+		right: 8px;
+		bottom: 8px;
+		flex-wrap: wrap;
+		max-width: calc(100% - 16px);
+	}
+
+	html.md-ready body {
+		padding-bottom: calc(var(--md-reserve) * 1.6);
+	}
+}
+
+@media print {
+	.md-widget {
+		display: none;
+	}
+}
